@@ -1,0 +1,4 @@
+ShiriCalendar/@Resources/Cache/
+ShiriCalendar/@Resources/Settings.local.inc
+dist/
+*.log
