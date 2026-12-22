@@ -313,6 +313,10 @@ function PickDay(index)
     render()
 end
 
+function CycleDrive()
+    Dashboard.CycleDrive()
+end
+
 function InitializeUI()
     resources = SKIN:GetVariable('@')
     cache = resources .. 'Cache\\'

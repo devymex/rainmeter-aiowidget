@@ -1,5 +1,5 @@
 -- Clock geometry, units, missing data and adapter changes without a Rainmeter host.
-local vars = {Scale='1', Text='225,235,245,255', Accent='150,220,190,255', SecondHand='214,112,104,255', Muted='140,150,160,255', Dim='80,90,100,255', MonitorDrive='D:'}
+local vars = {Scale='1', Text='225,235,245,255', Accent='150,220,190,255', SecondHand='214,112,104,255', Muted='140,150,160,255', Dim='80,90,100,255', MonitorDrive='D:', MonitorDrives='C:|D:|E:'}
 local clock = {hour=0, min=0, sec=0}
 local values = {CPU=37, Memory=8*1024^3, MemoryTotal=32*1024^3, DiskFree=100*1024^3,
     DiskTotal=500*1024^3, DiskRead=2*1024^2, DiskWrite=1024, NetIn=512, NetOut=1536}
@@ -19,6 +19,8 @@ function SKIN:Bang(bang, meter, name, value)
     if bang == '!SetOption' then
         options[meter] = options[meter] or {}
         options[meter][name] = value
+    elseif bang == '!SetVariable' then
+        vars[meter] = name
     end
 end
 function os.date(format) assert(format == '*t'); return clock end
@@ -85,5 +87,21 @@ values.CPU=0/0
 values.DiskRead=math.huge
 dashboard.Update()
 check(options.SystemCPUValue.Text=='—' and options.SystemDiskValue.Text:find('读 —',1,true), 'Non-finite counters are unavailable instead of fake numbers')
+vars.MonitorDrives='C:|D:|E:'
+vars.MonitorDrive='C:'
+dashboard.CycleDrive()
+check(vars.MonitorDrive=='D:', 'Clicking the drive label advances to the next configured drive')
+dashboard.CycleDrive()
+check(vars.MonitorDrive=='E:', 'Repeated clicks continue through the configured list')
+dashboard.CycleDrive()
+check(vars.MonitorDrive=='C:', 'Cycling wraps back to the first configured drive')
+vars.MonitorDrives='C:'
+vars.MonitorDrive='C:'
+dashboard.CycleDrive()
+check(vars.MonitorDrive=='C:', 'A single configured drive stays put when clicked')
+vars.MonitorDrives='c:, d:\\'
+vars.MonitorDrive='X:'
+dashboard.CycleDrive()
+check(vars.MonitorDrive=='C:', 'Drive letters are normalized and an unlisted current drive starts from the list head')
 os.date=realDate
 print('PASS: ' .. assertions .. ' clock/system assertions.')

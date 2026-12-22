@@ -6,6 +6,24 @@ local function option(meter, name, value)
     SKIN:Bang('!SetOption', meter, name, tostring(value))
 end
 
+local function normalizeDrive(text)
+    local letter = tostring(text or ''):match('%a')
+    return letter and (letter:upper() .. ':') or nil
+end
+
+local function driveList()
+    local raw = tostring(SKIN:GetVariable('MonitorDrives', '') or '')
+    local list, seen = {}, {}
+    for token in raw:gmatch('[^|,%s]+') do
+        local drive = normalizeDrive(token)
+        if drive and not seen[drive] then
+            seen[drive] = true
+            list[#list + 1] = drive
+        end
+    end
+    return list
+end
+
 local function alpha(name, opacity)
     local fallback = name == 'SecondHand' and '214,112,104,255' or '180,200,210,64'
     local raw = SKIN:GetVariable(name, fallback)
@@ -90,14 +108,18 @@ function Dashboard.Update()
     option('SystemMemoryValue', 'ToolTipText', '已用 / 总物理内存（含百分比），每秒采样')
     bar('SystemCPUBar', cpu)
     bar('SystemMemoryBar', memoryPercent)
+    local drive = safeText(SKIN:GetVariable('MonitorDrive', 'C:'))
     option('SystemDiskValue', 'Text', '读 ' .. rate(value('DiskRead')) .. '   写 ' .. rate(value('DiskWrite')))
-    option('SystemDiskValue', 'ToolTipText', '所有物理磁盘的实际读写吞吐（每秒字节数），不含纯内存缓存命中')
+    option('SystemDiskValue', 'ToolTipText', '磁盘 ' .. drive .. ' 的实际读写吞吐（每秒字节数），不含纯内存缓存命中\n单击左下角盘符可切换监控磁盘')
     local free, diskTotal = value('DiskFree'), value('DiskTotal')
     local diskValid = free and diskTotal and diskTotal > 0
     local diskUsed = diskValid and math.max(0, diskTotal - free) or nil
     option('SystemDiskSpaceValue', 'Text', diskValid and (bytes(diskUsed) .. ' / ' .. bytes(diskTotal)) or '不可用')
-    option('SystemDiskSpaceValue', 'ToolTipText', '已用 / 总空间 · ' .. safeText(SKIN:GetVariable('MonitorDrive', 'C:'))
-        .. (diskValid and string.format('\n已用 %.1f%% · 每分钟更新', diskUsed / diskTotal * 100) or '\n请检查 MonitorDrive 盘符'))
+    local diskTip = '已用 / 总空间 · ' .. drive
+        .. (diskValid and string.format('\n已用 %.1f%% · 每分钟更新', diskUsed / diskTotal * 100) or '\n请检查 MonitorDrive 盘符')
+        .. '\n单击盘符切换监控磁盘（列表见 MonitorDrives）'
+    option('SystemDiskSpaceValue', 'ToolTipText', diskTip)
+    option('SystemDiskSpace', 'ToolTipText', diskTip)
     local ipMeasure = measures.IPAddress
     local ip = ipMeasure and ipMeasure:GetStringValue() or ''
     local connected = ip ~= '' and ip ~= '0' and ip ~= '0.0.0.0' and ip ~= '::'
@@ -109,6 +131,24 @@ function Dashboard.Update()
     option('SystemIPValue', 'ToolTipText', networkTip)
     option('SystemNetworkValue', 'ToolTipText', networkTip)
     SKIN:Bang('!UpdateMeterGroup', 'DashboardDynamic')
+end
+
+function Dashboard.CycleDrive()
+    local current = normalizeDrive(SKIN:GetVariable('MonitorDrive', 'C:')) or 'C:'
+    local list = driveList()
+    if #list == 0 then list = {current} end
+    local index
+    for i, drive in ipairs(list) do
+        if drive == current then index = i break end
+    end
+    local nextDrive = index and list[index % #list + 1] or list[1]
+    if nextDrive == current then return end
+    SKIN:Bang('!SetVariable', 'MonitorDrive', nextDrive)
+    for _, name in ipairs({'MeasureDiskRead', 'MeasureDiskWrite', 'MeasureDiskFree', 'MeasureDiskTotal'}) do
+        SKIN:Bang('!UpdateMeasure', name)
+    end
+    SKIN:Bang('!UpdateMeter', 'SystemDiskSpace')
+    SKIN:Bang('!Redraw')
 end
 
 return Dashboard
