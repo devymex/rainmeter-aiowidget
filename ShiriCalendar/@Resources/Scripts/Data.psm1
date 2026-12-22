@@ -59,12 +59,12 @@ function Test-ForecastData($Data) {
     if (@($Data.casts).Count -lt 3) { return $false }
     $dates = @{}
     foreach ($cast in $Data.casts) {
-        if (-not (Test-Properties $cast @('date', 'dayweather', 'nightweather', 'daytemp', 'nighttemp', 'daywind', 'nightwind', 'daypower', 'nightpower', 'icon', 'sunrise', 'sunset'))) { return $false }
+        if (-not (Test-Properties $cast @('date', 'dayweather', 'nightweather', 'daytemp', 'nighttemp', 'daywind', 'nightwind', 'daypower', 'nightpower', 'icon', 'nighticon', 'sunrise', 'sunset'))) { return $false }
         $parsed = [datetime]::MinValue
         if (-not [datetime]::TryParseExact([string]$cast.date, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$parsed)) { return $false }
         if ($dates.ContainsKey([string]$cast.date)) { return $false }
         $dates[[string]$cast.date] = $true
-        if ([string]$cast.icon -notmatch '^\d{3,4}$') { return $false }
+        if ([string]$cast.icon -notmatch '^\d{3,4}$' -or [string]$cast.nighticon -notmatch '^\d{3,4}$') { return $false }
         foreach ($field in @('dayweather', 'nightweather', 'daywind', 'nightwind', 'daypower', 'nightpower')) {
             if ([string]::IsNullOrWhiteSpace([string]$cast.$field)) { return $false }
         }
@@ -136,7 +136,7 @@ function Convert-QWeatherDaily($Response) {
             nighttemp = Convert-Temperature $day.temperatureMin.value
             daywind = $day.daytime.wind.direction.compass; nightwind = $day.nighttime.wind.direction.compass
             daypower = [string]$day.daytime.wind.scale; nightpower = [string]$day.nighttime.wind.scale
-            icon = [string]$day.daytime.condition.code
+            icon = [string]$day.daytime.condition.code; nighticon = [string]$day.nighttime.condition.code
             sunrise = [string]$day.astro.sunrise; sunset = [string]$day.astro.sunset
         }
     }
@@ -191,7 +191,7 @@ function Write-WeatherView([string]$Path, $State, [string]$CityName, [int]$Offse
         $casts = @($State.data.casts | Sort-Object date)
         $rows.Add("castCount`t$($casts.Count)")
         for ($index = 0; $index -lt $casts.Count; $index++) {
-            foreach ($field in @('date', 'dayweather', 'nightweather', 'daytemp', 'nighttemp', 'daywind', 'nightwind', 'daypower', 'nightpower', 'icon', 'sunrise', 'sunset')) {
+            foreach ($field in @('date', 'dayweather', 'nightweather', 'daytemp', 'nighttemp', 'daywind', 'nightwind', 'daypower', 'nightpower', 'icon', 'nighticon', 'sunrise', 'sunset')) {
                 $rows.Add("cast$($index + 1).$field`t$(ConvertTo-SafeText $casts[$index].$field)")
             }
         }

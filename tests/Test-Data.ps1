@@ -73,6 +73,7 @@ try {
     $weatherTsv = [IO.File]::ReadAllText((Join-Path $context.CachePath 'weather.tsv'), $utf8)
     Assert ($weatherTsv.Contains("format`tqweather-v2") -and $weatherTsv.Contains("castCount`t4")) 'QWeather daily schema exports API dates'
     Assert ($weatherTsv.Contains("cast4.date`t2026-12-19") -and $weatherTsv.Contains("cast2.nighttemp`t-2")) 'Future forecast dates and negative night temperatures are exported'
+    Assert ($weatherTsv.Contains("cast1.icon`t100") -and $weatherTsv.Contains("cast1.nighticon`t151")) 'Daily forecast exports separate day and night condition icons'
     $holidayTsv = [IO.File]::ReadAllText((Join-Path $context.CachePath 'holiday-2026.tsv'), $utf8)
     Assert ($holidayTsv.Contains("2026-01-01`tH`t元旦")) 'Holiday is exported'
     Assert ($holidayTsv.Contains("2026-01-04`tW`t元旦后补班")) 'False holiday flag is exported as workday'

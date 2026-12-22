@@ -60,6 +60,13 @@ local function iconText(code)
     return string.char(224 + math.floor(n / 4096), 128 + math.floor(n / 64) % 64, 128 + n % 64)
 end
 
+local nightCodes = {['100'] = '150', ['101'] = '151', ['102'] = '152', ['103'] = '153',
+    ['300'] = '350', ['301'] = '351', ['406'] = '456', ['407'] = '457'}
+
+local function nightVariant(code)
+    return nightCodes[tostring(code)] or code
+end
+
 local function windName(code)
     local names = {n='北', nne='北东北', ne='东北', ene='东东北', e='东', ese='东东南', se='东南',
         sse='南东南', s='南', ssw='南西南', sw='西南', wsw='西西南', w='西', wnw='西西北', nw='西北', nnw='北西北', none='无持续风向', vrb='风向不定'}
@@ -119,7 +126,7 @@ local function renderHourly()
         option('HourTemperature' .. index, 'Y', (temp and curveY(temp) + 8 or 435) * scale)
         local code = prefix and hourly[prefix .. 'icon']
         if sunrise and sunset and (hour * 60 < sunrise or hour * 60 >= sunset) then
-            code = ({['100']='150', ['101']='151', ['102']='152', ['103']='153', ['300']='350', ['301']='351', ['406']='456', ['407']='457'})[code] or code
+            code = nightVariant(code)
         end
         option('HourIcon' .. index, 'Text', temp and iconText(code) or '')
         option('HourWind' .. index, 'Text', temp and (hourly[prefix .. 'power'] or '—') .. '级' or '—')
@@ -195,7 +202,9 @@ local function renderWeather()
             local daytime, nighttime = weather[prefix .. 'dayweather'] or '—', weather[prefix .. 'nightweather'] or '—'
             local low, high = weather[prefix .. 'nighttemp'] or '—', weather[prefix .. 'daytemp'] or '—'
             local wind = windName(weather[prefix .. 'daywind']) .. '风 ' .. (weather[prefix .. 'daypower'] or '—') .. '级'
-            option('ForecastCondition' .. index, 'Text', daytime == nighttime and daytime or daytime .. '转' .. nighttime)
+            local dayIcon = iconText(weather[prefix .. 'icon'])
+            option('ForecastCondition' .. index, 'Text', daytime == nighttime and dayIcon
+                or dayIcon .. ' ' .. iconText(nightVariant(weather[prefix .. 'nighticon'])))
             option('ForecastTemperature' .. index, 'Text', low .. '~' .. high .. '°')
             option('ForecastWindIcon' .. index, 'ImageName', resources .. 'Images\\Wind\\' .. windIcon(weather[prefix .. 'daywind']) .. '.png')
             option('ForecastWindIcon' .. index, 'Hidden', '0')
@@ -204,7 +213,7 @@ local function renderWeather()
                 .. wind .. '\n夜间：' .. windName(weather[prefix .. 'nightwind']) .. '风 ' .. (weather[prefix .. 'nightpower'] or '—') .. '级\n'
                 .. '日出：' .. (weather[prefix .. 'sunrise'] or '—') .. '\n日落：' .. (weather[prefix .. 'sunset'] or '—') .. '\n'
         else
-            option('ForecastCondition' .. index, 'Text', '暂无预报')
+            option('ForecastCondition' .. index, 'Text', '')
             option('ForecastTemperature' .. index, 'Text', '—')
             option('ForecastWindIcon' .. index, 'Hidden', '1')
             option('ForecastWindScale' .. index, 'Text', '—')

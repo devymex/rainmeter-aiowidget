@@ -13,7 +13,7 @@ local function forecastRows(dates, direction, power)
     local text = 'format\tqweather-v2\nfetchedAt\t1797393600\nerror\t\ncity\t北京市\nreporttime\t2026-12-16 14:00:00\ncastCount\t' .. #dates .. '\n'
     for index, date in ipairs(dates) do
         local fields = {date = date, dayweather = '晴', nightweather = '多云', daytemp = '8', nighttemp = '-2',
-            daywind = direction or 'n', nightwind = 'w', daypower = power or '3', nightpower = '1'}
+            daywind = direction or 'n', nightwind = 'w', daypower = power or '3', nightpower = '1', icon = '100', nighticon = '151'}
         for key, value in pairs(fields) do text = text .. 'cast' .. index .. '.' .. key .. '\t' .. value .. '\n' end
     end
     return text
@@ -96,7 +96,12 @@ check(options.ForecastLabel1.Text == '今天' and options.ForecastLabel2.Text ==
 check(options.ForecastWindIcon1.ImageName == 'fixture\\Images\\Wind\\n.png' and options.ForecastWindIcon1.Hidden == '0' and options.ForecastWindScale1.Text == '3', 'Daily wind uses the bundled circled arrow image plus a separate numeric scale')
 check(options.ForecastDate1 == nil and options.ForecastWind1 == nil and options.ForecastDate3 == nil and options.ForecastWind3 == nil, 'Standalone forecast dates and wind rows are removed')
 check(options.ForecastLabel1.ToolTipText:find('2026-01-04', 1, true) and options.ForecastLabel3.ToolTipText:find('2026-01-06', 1, true), 'Forecast dates are selected by actual city date and retained on hover')
-check(options.ForecastCondition1.Text == '晴转多云', 'Day-to-night weather transition is displayed')
+local iconmap = actualDofile(scriptPath .. 'IconMap.lua')
+local function glyph(code)
+    local n = iconmap[code]
+    return string.char(224 + math.floor(n / 4096), 128 + math.floor(n / 64) % 64, 128 + n % 64)
+end
+check(options.ForecastCondition1.Text == glyph('100') .. ' ' .. glyph('151'), 'Day-to-night weather transition is shown as paired day and night icons')
 check(options.ForecastCondition1.ToolTipText:find('14:00', 1, true), 'Weather report time is available on hover')
 Sync()
 check(runs == 1, 'Repeated sync while busy is coalesced')
@@ -141,7 +146,7 @@ flush()
 check(options.Day8.ToolTipText:find('今天', 1, true), 'Follows today across midnight')
 check(options.Day8.ToolTipText:find('工作日', 1, true), 'Midnight re-evaluates date type')
 check(options.ForecastLabel1.ToolTipText:find('2026-01-05', 1, true), 'Forecast advances across midnight even without a network response')
-check(options.ForecastCondition3.Text == '暂无预报' and options.ForecastTemperature3.Text == '—', 'Expired dates are not relabeled as a forecast for a different day')
+check(options.ForecastCondition3.Text == '' and options.ForecastTemperature3.Text == '—', 'Expired dates are not relabeled as a forecast for a different day')
 OnDataReady()
 MoveMonth(-1)
 flush()
@@ -153,7 +158,7 @@ flush()
 check(options.MonthTitle.Text == '2025 / 12', 'Manual month browsing is preserved across midnight')
 fixtures['weather.tsv'] = 'format\tqweather-v2\nfetchedAt\t0\nerror\t和风接口错误：HTTP 401\ncity\t北京\n'
 OnDataReady()
-check(options.ForecastTemperature1.Text == '—' and options.ForecastCondition3.Text == '暂无预报', 'Missing forecasts have placeholders, not fabricated data')
+check(options.ForecastTemperature1.Text == '—' and options.ForecastCondition3.Text == '', 'Missing forecasts have placeholders, not fabricated data')
 check(options.WeatherStatus.Text == '更新失败' and options.WeatherStatus.ToolTipText:find('HTTP 401', 1, true), 'Weather API errors are visible')
 fixtures['weather.tsv'] = 'fetchedAt\t1797393600\ncity\t北京市\ntemperature\t2\n'
 OnDataReady()
