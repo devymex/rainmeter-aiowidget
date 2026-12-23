@@ -109,17 +109,17 @@ function Dashboard.Update()
     bar('SystemCPUBar', cpu)
     bar('SystemMemoryBar', memoryPercent)
     local drive = safeText(SKIN:GetVariable('MonitorDrive', 'C:'))
-    option('SystemDiskValue', 'Text', '读 ' .. rate(value('DiskRead')) .. '   写 ' .. rate(value('DiskWrite')))
-    option('SystemDiskValue', 'ToolTipText', '磁盘 ' .. drive .. ' 的实际读写吞吐（每秒字节数），不含纯内存缓存命中\n单击左下角盘符可切换监控磁盘')
     local free, diskTotal = value('DiskFree'), value('DiskTotal')
     local diskValid = free and diskTotal and diskTotal > 0
     local diskUsed = diskValid and math.max(0, diskTotal - free) or nil
-    option('SystemDiskSpaceValue', 'Text', diskValid and (bytes(diskUsed) .. ' / ' .. bytes(diskTotal)) or '不可用')
-    local diskTip = '已用 / 总空间 · ' .. drive
-        .. (diskValid and string.format('\n已用 %.1f%% · 每分钟更新', diskUsed / diskTotal * 100) or '\n请检查 MonitorDrive 盘符')
-        .. '\n单击盘符切换监控磁盘（列表见 MonitorDrives）'
-    option('SystemDiskSpaceValue', 'ToolTipText', diskTip)
-    option('SystemDiskSpace', 'ToolTipText', diskTip)
+    local diskPercent = diskValid and math.min(100, diskUsed / diskTotal * 100) or nil
+    option('SystemDiskValue', 'Text', 'R ' .. rate(value('DiskRead')) .. '   W ' .. rate(value('DiskWrite'))
+        .. '  ·  ' .. (diskPercent and string.format('%.0f%%', diskPercent) or '—'))
+    local diskTip = '磁盘 ' .. drive .. ' 读写吞吐（每秒字节数），不含纯内存缓存命中'
+        .. (diskValid and string.format('\n已用 %s / %s · %.1f%% · 空间每分钟更新', bytes(diskUsed), bytes(diskTotal), diskUsed / diskTotal * 100) or '\n空间不可用，请检查 MonitorDrive 盘符')
+        .. '\n单击切换监控磁盘（列表见 MonitorDrives）'
+    option('SystemDiskValue', 'ToolTipText', diskTip)
+    bar('SystemDiskBar', diskPercent)
     local ipMeasure = measures.IPAddress
     local ip = ipMeasure and ipMeasure:GetStringValue() or ''
     local connected = ip ~= '' and ip ~= '0' and ip ~= '0.0.0.0' and ip ~= '::'
@@ -147,7 +147,7 @@ function Dashboard.CycleDrive()
     for _, name in ipairs({'MeasureDiskRead', 'MeasureDiskWrite', 'MeasureDiskFree', 'MeasureDiskTotal'}) do
         SKIN:Bang('!UpdateMeasure', name)
     end
-    SKIN:Bang('!UpdateMeter', 'SystemDiskSpace')
+    SKIN:Bang('!UpdateMeter', 'SystemDisk')
     SKIN:Bang('!Redraw')
 end
 

@@ -46,9 +46,10 @@ check(options.ClockTicks.Shape and options.ClockTicks.Shape60 and not options.Cl
 check(options.SystemCPUValue.Text == '37%', 'CPU usage is a bounded percent')
 check(options.SystemMemoryValue.Text == '8.0 GiB / 32.0 GiB  ·  25%', 'Physical bytes are converted into capacity and percent')
 check(options.SystemMemoryBar.Shape2:find('41.00',1,true), 'Memory bar represents one quarter of its width')
-check(options.SystemDiskValue.Text == '读 2.0 MiB/s   写 1.0 KiB/s', 'Disk counters are displayed as rates with correct binary units')
-check(options.SystemDiskSpaceValue.Text == '400.0 GiB / 500.0 GiB', 'Drive space shows used and total capacities')
-check(options.SystemDiskSpaceValue.ToolTipText:find('D:',1,true), 'Drive tooltip follows the configured disk')
+check(options.SystemDiskValue.Text == 'R 2.0 MiB/s   W 1.0 KiB/s  ·  80%', 'Disk row shows read/write rates with the used-space percent')
+check(options.SystemDiskBar.Shape2:find('131.20',1,true), 'Disk bar represents four fifths of its width')
+check(options.SystemDiskValue.ToolTipText:find('400.0 GiB / 500.0 GiB',1,true), 'Drive tooltip reports used and total capacities')
+check(options.SystemDiskValue.ToolTipText:find('D:',1,true), 'Drive tooltip follows the configured disk')
 check(options.SystemNetworkValue.Text == '↓ 512 B/s   ↑ 1.5 KiB/s', 'Network send and receive units are independent')
 check(options.SystemIPValue.Text == '192.168.1.20', 'Local adapter address is displayed')
 clock = {hour=23,min=59,sec=45}
@@ -81,12 +82,12 @@ values.MemoryTotal=0
 values.DiskTotal=0
 values.CPU=999
 dashboard.Update()
-check(options.SystemMemoryValue.Text=='—' and options.SystemDiskSpaceValue.Text=='不可用', 'Unavailable capacity never divides by zero')
+check(options.SystemMemoryValue.Text=='—' and options.SystemDiskValue.Text:find('·  —',1,true), 'Unavailable capacity never divides by zero')
 check(options.SystemCPUValue.Text=='100%', 'Unexpected CPU values cannot overflow the bar')
 values.CPU=0/0
 values.DiskRead=math.huge
 dashboard.Update()
-check(options.SystemCPUValue.Text=='—' and options.SystemDiskValue.Text:find('读 —',1,true), 'Non-finite counters are unavailable instead of fake numbers')
+check(options.SystemCPUValue.Text=='—' and options.SystemDiskValue.Text:find('R —',1,true), 'Non-finite counters are unavailable instead of fake numbers')
 vars.MonitorDrives='C:|D:|E:'
 vars.MonitorDrive='C:'
 dashboard.CycleDrive()
